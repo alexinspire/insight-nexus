@@ -36,7 +36,7 @@ ROUTES: dict[str, str] = {
     "workflow":  "build or change an n8n automation, with no timing in the request",
     "schedule":  "set something up that runs on a timer or repeats",
     "remind":    "a single one-off reminder at a specific time",
-    "strategy": "the user wants a recommendation or decision",
+    "strategyx": "the user wants a recommendation or decision",
     "research":  "the user wants a fact looked up on the web",
     "unclear":   "you cannot tell which one",
 }
