@@ -19,9 +19,13 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from router.classify import classify
-from service import idempotency
+from service import idempotency, tracing
 
 app = FastAPI(title="triage-router-service")
+
+# Spans are no-ops until a provider is installed; without this every span is
+# discarded and OTEL_EXPORTER has no effect.
+tracing.setup_tracing()
 
 # Anchor: model latency measured at ~1.1s, so 5s is generous. Must stay well
 # below the Call Router node timeout (30s) or n8n retries a request Python owns.
@@ -82,8 +86,15 @@ def route(
             "run_id": req.run_id,
         }
 
-    if not idempotency_key:
-        return RouteResponse(**compute(), cached=False)
+    with tracing.route_span(req.run_id or "", deadline_ms=budget_ms) as span:
+        if idempotency_key:
+            span.set_attribute("idempotency_key", idempotency_key)
+            payload, cached = idempotency.get_or_create(idempotency_key, compute)
+        else:
+            payload = compute()
+            cached = False
 
-    payload, cached = idempotency.get_or_create(idempotency_key, compute)
-    return RouteResponse(**payload, cached=cached)
+        span.set_attribute("route", payload["route"])
+        span.set_attribute("latency_ms", payload["latency_ms"])
+        span.set_attribute("cached", cached)
+        return RouteResponse(**payload, cached=cached)
