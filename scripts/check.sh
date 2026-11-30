@@ -2,6 +2,12 @@
 # The single definition of "green". CI calls this; run it locally too.
 set -euo pipefail
 
+# Local .env carries POSTGRES_DSN (service tests need it) and model creds.
+# CI supplies the same names from its postgres service. Absence is a failure.
+if [[ -f .env ]]; then
+  set -a; . ./.env; set +a
+fi
+
 step() { printf '\n=== %s ===\n' "$1"; }
 
 step "no internal addresses or secrets"

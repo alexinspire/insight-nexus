@@ -14,13 +14,14 @@ dependencies = [
     "pydantic==2.14.4",
     "mcp==2.3.0",
     "httpx2==2.16.2",
+    "psycopg[binary,pool]==3.3.9",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov", "ruff", "mypy"]
 
 [tool.setuptools]
-packages = ["router", "evals"]
+packages = ["router", "evals", "service"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
