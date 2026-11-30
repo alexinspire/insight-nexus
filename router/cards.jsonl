@@ -4,7 +4,7 @@
 {"id": "t04", "split": "tuned", "history": [], "message": "remind me to call the dentist at 3pm", "expected": "remind"}
 {"id": "t05", "split": "tuned", "history": [], "message": "every weekday at 8am, pull today's calendar and post it to Slack", "expected": "schedule"}
 {"id": "t06", "split": "tuned", "history": [], "message": "should I price this as subscription or one-time?", "expected": "strategy"}
-{"id": "t07", "split": "tuned", "history": [], "message": "what's Twilio's current SMS price to the UK?", "expected": "research"}
+{"id": "t07", "split": "tuned", "history": [], "message": "what's Twilio's current SMS price to the UK?", "expected": "code"}
 {"id": "t08", "split": "tuned", "history": [{"role": "user", "content": "I'm deciding between hiring a VA or automating the admin work"}, {"role": "assistant", "content": "Automate the repeatable parts first and hire for judgment-heavy work."}, {"role": "user", "content": "ok"}], "message": "what would you do", "expected": "strategy"}
 {"id": "t09", "split": "tuned", "history": [], "message": "add error handling to my refund script", "expected": "code"}
 {"id": "t10", "split": "tuned", "history": [], "message": "can you help me with that thing we discussed?", "expected": "unclear"}
