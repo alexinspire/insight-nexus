@@ -1,0 +1,42 @@
+{
+  "n8n-nodes-base.errorTrigger": {
+    "version": "1",
+    "chars": 515,
+    "sha256": "fc2d3dc0447ed20abd521037c89ab9c81b33bf3b05ba8676828512aaa3b84852"
+  },
+  "n8n-nodes-base.httpRequest": {
+    "version": "4.5",
+    "chars": 19006,
+    "sha256": "ace53e85171b089f6ca10cb0a4f15fd9359b169eea43657e5cc07acf525935e1"
+  },
+  "n8n-nodes-base.manualTrigger": {
+    "version": "1",
+    "chars": 510,
+    "sha256": "09f3bb67cd0ba31c5c06d1afb5d5ea14ddf5b162f584b39fd670c876c4ca61d3"
+  },
+  "n8n-nodes-base.postgres": {
+    "version": "2.8",
+    "chars": 8289,
+    "sha256": "d9fd146f37958c7e685a7adcb591752007383f365d57876ffcc893b7de67f29c"
+  },
+  "n8n-nodes-base.scheduleTrigger": {
+    "version": "1.4",
+    "chars": 3741,
+    "sha256": "7a33755117bbf1178c5043edb8aae973876bdcf5456e33bd26ce6225db8aaa93"
+  },
+  "n8n-nodes-base.set": {
+    "version": "3.5",
+    "chars": 5885,
+    "sha256": "53094ea59ce1365e3b8b48914d4849c25b7b7e8ba19e48a51ace12414bc05060"
+  },
+  "n8n-nodes-base.switch": {
+    "version": "3.5",
+    "chars": 6033,
+    "sha256": "d68213e67408919525fce689c1b4fff777ed6d6d26d1e1b766347606e63db54c"
+  },
+  "n8n-nodes-base.webhook": {
+    "version": "2.2",
+    "chars": 6620,
+    "sha256": "1221fad9a090a8f2e9940a6f809529a019fc05ad78bd43bc31ff1028ecf149ad"
+  }
+}
