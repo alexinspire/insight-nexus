@@ -21,3 +21,10 @@ __pycache__/
 .coverage
 .env
 router/.env
+mcp_out/
+
+service.log
+
+/.env.example
+
+*.egg-info/
