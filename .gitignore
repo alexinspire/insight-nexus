@@ -26,3 +26,5 @@ mcp_out/
 service.log
 
 /.env.example
+
+*.egg-info/
