@@ -30,7 +30,7 @@ const setMessage = node({
       assignments: {
         assignments: [
           { id: 'message', name: 'message', value: 'every weekday at 8am, post a summary of yesterday sales to slack', type: 'string' },
-          { id: 'run_id', name: 'run_id', value: 'manual-test-1', type: 'string' },
+          { id: 'run_id', name: 'run_id', value: expr('{{ $execution.id }}'), type: 'string' },
         ],
       },
     },
@@ -45,6 +45,13 @@ const callRouter = node({
     parameters: {
       method: 'POST',
       url: 'http://host.docker.internal:8000/v1/route',
+      sendHeaders: true,
+      specifyHeaders: 'keypair',
+      headerParameters: {
+        parameters: [
+          { name: 'Idempotency-Key', value: expr('{{ $json.run_id }}:1') },
+        ],
+      },
       sendBody: true,
       contentType: 'json',
       specifyBody: 'keypair',
@@ -52,6 +59,7 @@ const callRouter = node({
         parameters: [
           { name: 'message', value: expr('{{ $json.message }}') },
           { name: 'run_id', value: expr('{{ $json.run_id }}') },
+          { name: 'deadline_ms', value: expr('{{ 5000 }}') },
         ],
       },
       options: {

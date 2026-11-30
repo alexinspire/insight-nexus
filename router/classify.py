@@ -27,6 +27,13 @@ MODEL = "qwen3-coder"
 TEMPERATURE = 0.0
 MAX_TOKENS = 16          # one word back; bounds runaway generation
 
+# ── 1b. client backstop ───────────────────────────────────────────────
+# Deliberately NOT a _chat kwarg: that would enter the cassette key and
+# invalidate all 15 recorded responses. Must exceed DEFAULT_DEADLINE_MS in
+# service/main.py so the seam's 504 fires first. Its only job is to reap
+# threads orphaned when a deadline times out.
+CLIENT_TIMEOUT_S = 15.0
+
 # ── 2. label contract ─────────────────────────────────────────────────
 # label -> description. This dict is the only place a route string is
 # spelled. Rename a key here and the prompt, the validator and the
@@ -63,7 +70,7 @@ Reply with the single word only. No punctuation, no explanation."""
 def _client() -> OpenAI:
     """Built lazily. In replay mode this is never called, so CI needs no env."""
     conn = load_connection()
-    return OpenAI(base_url=conn.base_url, api_key=conn.api_key)
+    return OpenAI(base_url=conn.base_url, api_key=conn.api_key, timeout=CLIENT_TIMEOUT_S)
 
 
 @replay_llm
