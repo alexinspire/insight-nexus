@@ -16,23 +16,7 @@ jobs:
           python-version: "3.13"
 
       - name: install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" -c constraints.txt
 
-      - name: no internal addresses or secrets
-        run: pytest tests/test_no_internal_addresses.py -q
-
-      - name: lint
-        run: ruff check .
-
-      - name: types
-        run: mypy router
-
-      - name: tests + card evals (replay, offline)
-        env:
-          LLM_MODE: replay
-        run: pytest tests evals -q --cov --cov-fail-under=80
-
-      - name: accuracy gate
-        env:
-          LLM_MODE: replay
-        run: python scripts/gate.py --min 1.0
+      - name: check
+        run: ./scripts/check.sh
