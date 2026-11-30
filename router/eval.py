@@ -1,18 +1,27 @@
+"""Run every card in cards.jsonl and print expected/got."""
+from __future__ import annotations
+
 import json
-from classify import classify, ROUTES                       # reuse the recipe above
+import sys
+from pathlib import Path
 
-cards = [json.loads(line) for line in open("cards.jsonl")]   # read the 10 flashcards
+from router.classify import classify
 
-bad = [c for c in cards if c["expected"] not in ROUTES]
-if bad:
-    print("BAD LABELS (not valid routes):", [(c["id"], c["expected"]) for c in bad])
-    raise SystemExit(1)
+CARDS_PATH = Path(__file__).with_name("cards.jsonl")
 
-right = 0
-for card in cards:
-    got = classify(card["history"], card["message"])         # ask the router
-    ok = (got == card["expected"])                           # does it match the back?
-    right += ok
-    print(f"{card['id']}: expected={card['expected']:9s} got={got:9s} {'PASS' if ok else 'FAIL'}")
 
-print(f"\nscore: {right}/{len(cards)}")
+def main() -> int:
+    cards = [json.loads(line) for line in CARDS_PATH.read_text().splitlines() if line.strip()]
+    passed = 0
+    for card in cards:
+        got = classify(card["history"], card["message"])
+        ok = got == card["expected"]
+        passed += ok
+        mark = "ok  " if ok else "FAIL"
+        print(f"{mark} {card['id']:<6} expected={card['expected']:<10} got={got}")
+    print(f"\n{passed}/{len(cards)} passed")
+    return 0 if passed == len(cards) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

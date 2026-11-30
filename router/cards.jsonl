@@ -1,15 +1,15 @@
-{"id":"t01","history":[],"message":"my python loop keeps hanging, why?","expected":"code"}
-{"id":"t02","history":["user: I want to auto-save email attachments to Drive","assistant: three options — (1) n8n Gmail trigger, (2) IMAP script, (3) Zapier"],"message":"proceed with idea 1","expected":"workflow"}
-{"id":"t03","history":[],"message":"build an n8n flow with a code node that cleans my CSV","expected":"workflow"}
-{"id":"t04","history":[],"message":"remind me to call the dentist at 3pm","expected":"remind"}
-{"id":"t05","history":[],"message":"every weekday at 8am, pull today's calendar and post to Slack","expected":"schedule"}
-{"id":"t06","history":[],"message":"should I price this as subscription or one-time?","expected":"strategic"}
-{"id":"t07","history":[],"message":"what's Twilio's current SMS price to the UK?","expected":"research"}
-{"id":"t08","history":["user: deciding between hiring a VA or automating","assistant: automate the repeatable parts first","user: ok"],"message":"what would you do","expected":"strategic"}
-{"id":"t09","history":[],"message":"add error handling to my refund script","expected":"code"}
-{"id":"t10","history":[],"message":"can you help me with that thing we discussed?","expected":"unclear"}
-{"id":"t11","history":[],"message":"write a code for to run the ai agent for a writer","expected":"code"}
-{"id":"t12","history":["user: how to build a customer service ai agent","assistant: three options — (1) with whatsapp (2) with email (3) live chat"],"message":"proceed with idea 1","expected":"workflow"}
-{"id":"t13","history":[],"message":"build an n8n flow with a code node that cleans my CSV","expected":"workflow"}
-{"id":"t14","history":[],"message":"I want to lose weight with proper plan and research","expected":"strategy"}
-{"id":"t15","history":[],"message":"create a social media marketing plan for a burger business","expected":"strategy"}
+{"id": "t01", "split": "tuned", "history": [], "message": "my python loop keeps hanging, why?", "expected": "code"}
+{"id": "t02", "split": "tuned", "history": [{"role": "user", "content": "I want to auto-save email attachments to Drive"}, {"role": "assistant", "content": "Three options: (1) an n8n Gmail trigger, (2) an IMAP script on cron, (3) Zapier."}], "message": "proceed with idea 1", "expected": "workflow"}
+{"id": "t03", "split": "tuned", "history": [], "message": "build an n8n flow with a code node that cleans my CSV", "expected": "workflow"}
+{"id": "t04", "split": "tuned", "history": [], "message": "remind me to call the dentist at 3pm", "expected": "remind"}
+{"id": "t05", "split": "tuned", "history": [], "message": "every weekday at 8am, pull today's calendar and post it to Slack", "expected": "schedule"}
+{"id": "t06", "split": "tuned", "history": [], "message": "should I price this as subscription or one-time?", "expected": "strategy"}
+{"id": "t07", "split": "tuned", "history": [], "message": "what's Twilio's current SMS price to the UK?", "expected": "research"}
+{"id": "t08", "split": "tuned", "history": [{"role": "user", "content": "I'm deciding between hiring a VA or automating the admin work"}, {"role": "assistant", "content": "Automate the repeatable parts first and hire for judgment-heavy work."}, {"role": "user", "content": "ok"}], "message": "what would you do", "expected": "strategy"}
+{"id": "t09", "split": "tuned", "history": [], "message": "add error handling to my refund script", "expected": "code"}
+{"id": "t10", "split": "tuned", "history": [], "message": "can you help me with that thing we discussed?", "expected": "unclear"}
+{"id": "t11", "split": "heldout", "history": [], "message": "my log parser's regex misses IPv6 addresses, make it match them", "expected": "code"}
+{"id": "t12", "split": "heldout", "history": [{"role": "user", "content": "I want to auto-archive Slack channels that match our old project naming pattern"}, {"role": "assistant", "content": "Options: (1) an n8n workflow that reacts when a matching channel is created, (2) a Python script, (3) Zapier."}], "message": "go with option 1", "expected": "workflow"}
+{"id": "t13", "split": "heldout", "history": [], "message": "every night at 2am, back up the database and upload it to S3", "expected": "schedule"}
+{"id": "t14", "split": "heldout", "history": [], "message": "remind me to renew the domain on Friday at noon", "expected": "remind"}
+{"id": "t15", "split": "heldout", "history": [], "message": "what do freelance designers typically charge for a landing page?", "expected": "research"}

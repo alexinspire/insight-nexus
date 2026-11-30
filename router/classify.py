@@ -1,47 +1,99 @@
-import json
+"""Router classifier: classify(history, message) -> exactly one of ROUTES.
+
+Layout, top to bottom:
+  1. eval contract   MODEL / TEMPERATURE / MAX_TOKENS
+  2. label contract  ROUTES        — single source of truth
+  3. the prompt      SYSTEM_PROMPT — generated from ROUTES, cannot drift
+  4. plumbing        _client/_chat — the only place network I/O happens
+  5. entrypoint      classify
+
+Adding a route = one line in ROUTES. Nothing else needs editing.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Any, cast
+
 from openai import OpenAI
 
-# --- PART A: the phone we use to call the model ---
-# "client" = our phone. base_url = the number we dial.
-# Local llama-server uses 127.0.0.1:8080; a cloud API uses its own address.
-# (For a cloud key you'd read it from an environment variable, not hard-code it.)
-client = OpenAI(base_url="http://127.0.0.1:8081/v1", api_key="no-key")
+from evals.record import replay_llm
+from router.config import load_connection
+from router.parse import parse_route
 
-# The only words the model is allowed to return.
-ROUTES = ["code", "workflow", "schedule", "remind", "strategy", "research", "unclear"]
+# ── 1. eval contract ──────────────────────────────────────────────────
+# Changing any of these three invalidates every cassette. That is
+# intentional: they are part of what a cassette records.
+MODEL = "qwen3-coder"
+TEMPERATURE = 0.0
+MAX_TOKENS = 16          # one word back; bounds runaway generation
 
-# --- PART B: the instruction sheet we hand the model ---
-SYSTEM_PROMPT = """You are a router. Read the chat and reply with EXACTLY ONE word
-from this list, and nothing else:
+# ── 2. label contract ─────────────────────────────────────────────────
+# label -> description. This dict is the only place a route string is
+# spelled. Rename a key here and the prompt, the validator and the
+# answer-key test all follow.
+ROUTES: dict[str, str] = {
+    "code":      "write, fix, or explain code",
+    "workflow":  "build or change an n8n automation, with no timing in the request",
+    "schedule":  "set something up that runs on a timer or repeats",
+    "remind":    "a single one-off reminder at a specific time",
+    "strategy": "the user wants a recommendation or decision",
+    "research":  "the user wants a fact looked up on the web",
+    "unclear":   "you cannot tell which one",
+}
 
-code      - write, fix, or explain code
-workflow  - build or change an n8n automation
-schedule  - set something up that runs on a timer or repeats
-remind    - a single one-off reminder at a specific time
-strategy  - the user wants a recommendation or decision
-research  - the user wants a fact looked up on the web
-unclear   - you cannot tell which one
+# ── 3. prompt, generated ──────────────────────────────────────────────
+_ROUTE_TABLE = "\n".join(f"{name:<10} - {desc}" for name, desc in ROUTES.items())
+
+SYSTEM_PROMPT = f"""You are a router. Read the chat and reply with EXACTLY ONE word from this list, and nothing else:
+
+{_ROUTE_TABLE}
 
 Rules:
 - Decide from the WHOLE conversation, not just the last message.
   "proceed with idea 2" means nothing without the history.
 - Choose by the PRIMARY thing the user wants to end up with.
   "an n8n flow with a code node" is a workflow, not code.
-- If two routes seem possible, pick the deliverable. If still stuck, reply unclear.
+- If two routes seem possible, pick the deliverable.
+- Timing wins over integration. If the request names a time or a repeat, choose schedule (repeats) or remind (once), even when the thing being run is itself an integration. "Every weekday at 8am, pull my calendar and post it to Slack" is schedule, not workflow. Choose workflow only when the user wants the automation built or changed and no timing is mentioned.
+- If you still cannot tell, reply unclear.
 Reply with the single word only. No punctuation, no explanation."""
 
-# --- PART C: the recipe ---
-def classify(history, message):
-    transcript = "\n".join(history)                       # stitch old lines into one block
-    user_block = f"Conversation so far:\n{transcript}\n\nNew message: {message}"
-    response = client.chat.completions.create(
-        model="local",                              # which model to ask
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},  # the instruction sheet
-            {"role": "user",   "content": user_block},     # the conversation + new message
-        ],
-        temperature=0,
-	extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+# ── 4. plumbing ───────────────────────────────────────────────────────
+@lru_cache(maxsize=1)
+def _client() -> OpenAI:
+    """Built lazily. In replay mode this is never called, so CI needs no env."""
+    conn = load_connection()
+    return OpenAI(base_url=conn.base_url, api_key=conn.api_key)
+
+
+@replay_llm
+def _chat(*, messages: list[dict], model: str, temperature: float, max_tokens: int) -> str:
+    """The only function in the package that performs network I/O."""
+    resp = _client().chat.completions.create(
+        model=model,
+        messages=cast(Any, messages), 
+        temperature=temperature,
+        max_tokens=max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
     )
-    answer = response.choices[0].message.content.strip().lower()  # pull out the word
-    return answer if answer in ROUTES else "unclear"              # guard: reject made-up words
+    return resp.choices[0].message.content or ""
+
+
+def build_messages(history: list[dict], message: str) -> list[dict]:
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *history,
+        {"role": "user", "content": message},
+    ]
+
+
+# ── 5. entrypoint ─────────────────────────────────────────────────────
+def classify(history: list[dict], message: str) -> str:
+    """Return exactly one key of ROUTES. Never touches os.environ."""
+    raw = _chat(
+        messages=build_messages(history, message),
+        model=MODEL,
+        temperature=TEMPERATURE,
+        max_tokens=MAX_TOKENS,
+    )
+    return parse_route(raw, ROUTES)

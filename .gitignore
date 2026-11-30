@@ -1,4 +1,6 @@
+.env.*
 .venv/
+router/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -7,4 +9,15 @@ __pycache__/
 .coverage
 htmlcov/
 .env
-.env.*
+router/.env
+
+.venv/
+router/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.env
+router/.env
