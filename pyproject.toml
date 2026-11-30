@@ -7,7 +7,14 @@ name = "insight-nexus"
 version = "0.1.0"
 description = "Router agent + eval harness"
 requires-python = ">=3.11"
-dependencies = ["openai>=1.0"]
+dependencies = [
+    "openai==3.60.0",
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "pydantic==2.14.4",
+    "mcp==2.3.0",
+    "httpx2==2.16.2",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov", "ruff", "mypy"]
