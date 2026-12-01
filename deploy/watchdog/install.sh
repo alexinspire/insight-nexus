@@ -7,7 +7,7 @@
 # running when n8n's scheduler dies; that is the whole point of the check.
 set -euo pipefail
 
-REPO_ROOT=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../.. && pwd)
+REPO_ROOT=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../.." && pwd)
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 UNIT_SRC_DIR="$REPO_ROOT/deploy/watchdog"
 
