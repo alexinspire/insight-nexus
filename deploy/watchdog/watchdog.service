@@ -1,0 +1,16 @@
+[Unit]
+Description=insight-nexus external watchdog (healthchecks.io check-in)
+Documentation=file://%h/insight-nexus/deploy/watchdog/README.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/insight-nexus
+# Same file as agent-service.service. The watchdog needs POSTGRES_DSN and
+# HEALTHCHECK_URL; both stay out of the unit so they stay out of git.
+EnvironmentFile=%h/insight-nexus/.env
+ExecStart=%h/insight-nexus/.venv/bin/python %h/insight-nexus/deploy/watchdog/watchdog.py
+# The script always exits 0 by design. A non-zero here means Python itself
+# could not start (bad interpreter/venv) -- visible, but not the alert path.
+TimeoutStartSec=60
+Nice=10

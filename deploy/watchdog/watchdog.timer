@@ -1,0 +1,16 @@
+[Unit]
+Description=Run the insight-nexus watchdog every 10 minutes
+
+[Timer]
+# Aligned to the clock so the cadence is easy to reason about and matches the
+# 10-minute period configured on healthchecks.io.
+OnCalendar=*:0/10
+# If the laptop was suspended/off for a slot, run once on resume instead of
+# silently skipping it. A long suspend still exceeds the grace period, which is
+# the intended alert (the machine was not watching).
+Persistent=true
+AccuracySec=1min
+Unit=watchdog.service
+
+[Install]
+WantedBy=timers.target
