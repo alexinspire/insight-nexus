@@ -47,6 +47,7 @@ n8n owns time/access/side-effects; Python owns judgment. Workflows: `workflows/\
 
 
 \## Environment (single dev instance — there is no prod here)
+- OpenCode config (`~/.config/opencode/opencode.json`, outside this repo): provider API keys and the n8n mcp Bearer token must be LITERAL (use the literal value, not `{env:VAR}` which is unreliable in V2).
 
 \- n8n 2.49.8 -> http://localhost:5678, MCP `/mcp-server/http`. Service `service.main:app` on `:8000`; containers reach it at `host.docker.internal:8000`.
 
@@ -54,7 +55,7 @@ n8n owns time/access/side-effects; Python owns judgment. Workflows: `workflows/\
 
 \- Telegram credential "Clara", chat `6296063827`. Error handler `QhfcnW6KGiqHLjtB`.
 
-\- Workflows: `5yRBvzH004HSWZcb` triage (unpublished, manual trigger); `2dJSNwg6EwuVwXXd` heartbeat (published, active, 15m). A published switch over an unpublished heartbeat alarms hourly — keep them consistent.
+\- Workflows: `5yRBvzH004HSWZcb` triage (unpublished, manual trigger); `2dJSNwg6EwuVwXXd` heartbeat (published, active, 15m); `GdY1wvy1yGgV9R1n` dead-man switch (published, active, hourly, 1h threshold). A published switch over an unpublished heartbeat alarms hourly — keep them consistent.
 
 
 
