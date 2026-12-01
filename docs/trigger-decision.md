@@ -197,3 +197,25 @@ string every tick and the remind branch would become a fixed reminder or need a
 queue that does not exist. Why not email: there is no IMAP credential or mailbox
 in this instance, the connection can go quiet or duplicate, and it splits the
 conversation — the user asks by email and the reminder arrives in Telegram.
+
+## Open question: tunnel isolation
+
+The recommended Telegram Trigger needs a public URL for the webhook.
+The current n8n instance exposes `/mcp-server/http` on the same
+process, and that endpoint has full read/write workflow capability
+including `publish_workflow`. Any tunnel that exposes port 5678
+makes that endpoint internet-reachable.
+
+Options:
+- **Path-filtered tunnel** — Tailscale Funnel or Cloudflare Tunnel
+  forwarding only `/webhook/*` and `/rest/*`. `/mcp-server/*` stays
+  unreachable externally.
+- **Separate webhook port** — configure `WEBHOOK_URL` on a distinct
+  port that is the only thing tunneled; the UI and `/mcp-server/*`
+  stay on 5678, untunneled.
+- **Defer to the VPS** — whole surface behind a filtered reverse
+  proxy in prod (deferred per G.3).
+
+Until one of these is in place, "Telegram Trigger with tunnel" is
+not a buildable checkpoint. The Form Trigger path (C1) remains the
+honest way to exercise the trigger-agnostic path on the laptop today.
