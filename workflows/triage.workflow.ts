@@ -40,7 +40,7 @@ const setMessage = node({
       includeOtherFields: true,
       assignments: {
         assignments: [
-          { id: 'message', name: 'message', value: expr('{{ $json.message }}'), type: 'string' },
+          { id: 'message', name: 'message', value: expr("{{ $('Start').item.json.message }}"), type: 'string' },
           { id: 'run_id', name: 'run_id', value: expr('{{ $execution.id }}'), type: 'string' },
         ],
       },
