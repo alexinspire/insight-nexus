@@ -142,12 +142,23 @@ const onSchedule = node({
   },
 });
 
+// The remind branch is the only one with a real side effect: send the
+// original message to Telegram. Write Ledger replaces the item in flight,
+// so read the text from $('Set Message'), not $json. Escape for parse_mode
+// HTML and cap at 400 chars, mirroring the Error Handler's Notify node.
 const onRemind = node({
-  type: 'n8n-nodes-base.set',
-  version: 3.4,
+  type: 'n8n-nodes-base.telegram',
+  version: 1.2,
   config: {
-    name: 'Handled: remind',
-    parameters: { mode: 'manual', includeOtherFields: true, assignments: { assignments: [{ id: 'b-remind', name: 'branch', value: 'remind', type: 'string' }] } },
+    name: 'Remind: Telegram',
+    parameters: {
+      resource: 'message',
+      operation: 'sendMessage',
+      chatId: '6296063827',
+      text: "=🔔 Reminder\n{{ $('Set Message').item.json.message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
+      additionalFields: { parse_mode: 'HTML' },
+    },
+    credentials: { telegramApi: newCredential('Clara') },
   },
 });
 
