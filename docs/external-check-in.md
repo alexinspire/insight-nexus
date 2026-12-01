@@ -1,7 +1,7 @@
 # External check-in: the three layers
 
 The dead-man's switch (`workflows/switch.workflow.ts`) alerts when the
-heartbeat stops writing to `run_ledger`. But the switch is itself an n8n
+heartbeat stops writing to `run\_ledger`. But the switch is itself an n8n
 workflow: if the n8n scheduler dies, the heartbeat and the switch stop together
 and nothing alerts. This is the residual risk recorded as M.6 / N.5 in the
 build log. The fix is not a better switch; it is a watcher outside n8n.
@@ -11,27 +11,27 @@ the bottom is allowed to be a managed service.
 
 ```
 layer 1  in n8n ────────── heartbeat (15m) + switch (1h)
-             writes ────── run_ledger: heartbeat:<ms>, switch_alive:<ms>
+             writes ────── run\_ledger: heartbeat:<ms>, switch\_alive:<ms>
                                    │
 layer 2  laptop systemd ───────────┘  watchdog.timer every 10m
-             reads run_ledger over 127.0.0.1, asserts:
-               heartbeat_age  ≤ 30m
-               switch_age     ≤ 2h
+             reads run\_ledger over 127.0.0.1, asserts:
+               heartbeat\_age  ≤ 30m
+               switch\_age     ≤ 2h
              pings only if both pass
                                    │
-layer 3  healthchecks.io ──────────┘  OnCalendar *:0/10, grace 25m
+layer 3  healthchecks.io ──────────┘  OnCalendar \*:0/10, grace 25m
              no ping ──> email / Telegram / webhook
 ```
 
 ## Layer 1 — n8n writes its own liveness proof
 
-- `heartbeat.workflow.ts` already writes `heartbeat:<ms>` every 15 minutes.
-- `switch.workflow.ts` now writes `switch_alive:<ms>` on every run, as a
-  parallel branch from the hourly trigger. Same `run_ledger` columns as the
-  heartbeat row (`run_id`, `route`, `latency_ms`, `status`).
-- The insert is parallel to the alert chain on purpose: a failed marker insert
-  must not suppress the stale-heartbeat Telegram alert. The external watchdog
-  will notice the missing marker separately.
+* `heartbeat.workflow.ts` already writes `heartbeat:<ms>` every 15 minutes.
+* `switch.workflow.ts` now writes `switch\_alive:<ms>` on every run, as a
+parallel branch from the hourly trigger. Same `run\_ledger` columns as the
+heartbeat row (`run\_id`, `route`, `latency\_ms`, `status`).
+* The insert is parallel to the alert chain on purpose: a failed marker insert
+must not suppress the stale-heartbeat Telegram alert. The external watchdog
+will notice the missing marker separately.
 
 **Catches:** whether the n8n scheduler actually fired the workflow and reached
 the database.
@@ -39,22 +39,22 @@ the database.
 **Does not catch:** anything if the scheduler is dead (nothing runs), and it
 does not prove the Telegram send succeeded — the marker is written by a sibling
 branch, not after the alert node. A broken Clara credential is invisible to
-this layer; it shows up in n8n execution history, not in `run_ledger`.
+this layer; it shows up in n8n execution history, not in `run\_ledger`.
 
 ## Layer 2 — laptop systemd user timer
 
 `deploy/watchdog/watchdog.py` plus `watchdog.service` / `watchdog.timer`.
 
-Every 10 minutes it opens a local `psycopg` connection using `POSTGRES_DSN`
+Every 10 minutes it opens a local `psycopg` connection using `POSTGRES\_DSN`
 from `.env`, runs one aggregate query, and checks:
 
-| Assertion | Limit | Catches |
-| --- | --- | --- |
-| newest `heartbeat:*` | ≤ 30 min | heartbeat stopped; n8n scheduler dead; router/DB path broken |
-| newest `switch_alive:*` | ≤ 2 h | switch unpublished, disabled, erroring, or scheduler dead |
+|Assertion|Limit|Catches|
+|-|-|-|
+|newest `heartbeat:\*`|≤ 30 min|heartbeat stopped; n8n scheduler dead; router/DB path broken|
+|newest `switch\_alive:\*`|≤ 2 h|switch unpublished, disabled, erroring, or scheduler dead|
 
 It pings the healthchecks.io URL only when both pass. It exits 0 in every case:
-a stale row, a DB error, a missing `HEALTHCHECK_URL`, or a failed ping all mean
+a stale row, a DB error, a missing `HEALTHCHECK\_URL`, or a failed ping all mean
 "withhold the ping", which is the alarm. There is no partial credit and no
 self-hosted alerting in this layer.
 
@@ -84,7 +84,7 @@ the tailnet read-only.
 
 ## Layer 3 — healthchecks.io
 
-One check, OnCalendar `*:0/10`, grace 25 minutes. Healthchecks.io is a managed
+One check, OnCalendar `\*:0/10`, grace 25 minutes. Healthchecks.io is a managed
 "ping arrives or it doesn't" service. It is deliberately not self-hosted.
 
 **Catches:** the laptop being off or dead, the systemd user timer stopping, the
@@ -100,40 +100,56 @@ this.
 
 ## Failure matrix
 
-| Failure | Who notices | How | Rough delay |
-| --- | --- | --- | --- |
-| n8n scheduler dies | layer 2, then layer 3 | heartbeat goes stale, ping withheld | 55–65 min |
-| heartbeat workflow fails but scheduler lives | layer 1 and layer 2 | switch Telegram alert; heartbeat stale | 1 h (Telegram), ~55–65 min (healthchecks) |
-| switch workflow fails/unpublished | layer 2, then layer 3 | `switch_alive` goes stale, ping withheld | ~2 h 35 min |
-| Postgres down | layer 1 (executions fail) and layer 2 | query error, ping withheld | ~35 min |
-| watchdog timer dies | layer 3 | no pings | ~35 min |
-| laptop dies / sleeps long / loses network | layer 3 | no pings | ~35 min |
-| Clara/Telegram broken | n8n execution history, not the marker | no internal alert; healthchecks channel still works | manual |
-| healthchecks.io down | nobody | no pings are evaluated | until it recovers |
-| clock on the DB jumps | layer 2 gives a false result | ages are relative to DB `now()` | — |
-| compromised laptop | nobody | rows and pings can be forged | — |
+|Failure|Who notices|How|Rough delay|
+|-|-|-|-|
+|n8n scheduler dies|layer 2, then layer 3|heartbeat goes stale, ping withheld|55–65 min|
+|heartbeat workflow fails but scheduler lives|layer 1 and layer 2|switch Telegram alert; heartbeat stale|1 h (Telegram), \~55–65 min (healthchecks)|
+|switch workflow fails/unpublished|layer 2, then layer 3|`switch\_alive` goes stale, ping withheld|\~2 h 35 min|
+|Postgres down|layer 1 (executions fail) and layer 2|query error, ping withheld|\~35 min|
+|watchdog timer dies|layer 3|no pings|\~35 min|
+|laptop dies / sleeps long / loses network|layer 3|no pings|\~35 min|
+|Clara/Telegram broken|n8n execution history, not the marker|no internal alert; healthchecks channel still works|manual|
+|healthchecks.io down|nobody|no pings are evaluated|until it recovers|
+|clock on the DB jumps|layer 2 gives a false result|ages are relative to DB `now()`|—|
+|compromised laptop|nobody|rows and pings can be forged|—|
 
 ## What this design deliberately does not do
 
-- It does not make the switch self-monitoring. A process cannot prove its own
-  scheduler is alive.
-- It does not self-host the outermost alerter. That would put the recursion
-  back on the same laptop.
-- It does not expose Postgres. The watchdog is local; Tailscale and the LAN
-  never see port 5432.
-- It does not use the Clara Telegram bot token outside n8n. Layer 3 uses
-  healthchecks.io's own email/webhook/Telegram integration.
-- It does not treat "no ping" as anything other than failure. There is no
-  "maintenance mode" that silently suppresses the alarm.
+* It does not make the switch self-monitoring. A process cannot prove its own
+scheduler is alive.
+* It does not self-host the outermost alerter. That would put the recursion
+back on the same laptop.
+* It does not expose Postgres. The watchdog is local; Tailscale and the LAN
+never see port 5432.
+* It does not use the Clara Telegram bot token outside n8n. Layer 3 uses
+healthchecks.io's own email/webhook/Telegram integration.
+* It does not treat "no ping" as anything other than failure. There is no
+"maintenance mode" that silently suppresses the alarm.
 
 ## Operating rule
 
 When you change a threshold, change it in both places that care:
 
-- `HEARTBEAT_MAX_AGE_MIN` / `SWITCH_ALIVE_MAX_AGE_MIN` in `.env` (layer 2), and
-- the schedule/grace on the healthchecks.io check (layer 3), if the timer
-  cadence changes.
+* `HEARTBEAT\_MAX\_AGE\_MIN` / `SWITCH\_ALIVE\_MAX\_AGE\_MIN` in `.env` (layer 2), and
+* the schedule/grace on the healthchecks.io check (layer 3), if the timer
+cadence changes.
 
 The defaults assume heartbeat 15m, switch 1h, watchdog 10m, grace 25m. Keep the
 heartbeat and switch published and active; an unpublished switch over a
 published heartbeat is exactly the M.6 failure this document exists for.
+
+YYYY-MM-DD: fire drill closed. Heartbeat 2dJS... unpublished HH:MM →
+
+healthchecks email HH:MM → republished + triggered HH:MM → Up HH:MM.
+
+Alert path proven end-to-end.
+
+
+- **2026-12-01** — Fire drill closed (Appendix O.5). Heartbeat
+  `2dJSNwg6EwuVwXXd` unpublished ~16:10Z (see ledger for the exact
+  last-successful row before 17:47:57Z); healthchecks alert email
+  received ~16:55Z; republished + manual-triggered 17:47:56Z
+  (execution 1085, fresh ledger row at 17:47:57.005Z); healthchecks
+  returned to Up. Proven end-to-end: watchdog stopped pinging when
+  heartbeat crossed 30 min → healthchecks alerted at ~55–65 min →
+  restore returned the check to Up.
