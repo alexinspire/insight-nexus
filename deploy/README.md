@@ -1,8 +1,8 @@
 # agent-service runbook
 
-FastAPI triage router on `:8000`, run by the **systemd user** manager
-(`deploy/agent-service.service`). Restarts on any exit; env comes from
-`insight-nexus/.env` (`EnvironmentFile=`), not from shell exports.
+FastAPI triage router on `:8000` under the **systemd user** manager
+(`deploy/agent-service.service`); env from `insight-nexus/.env` via `EnvironmentFile=`.
+On failure it restarts up to 5 times in 60s, then goes `failed` — visible in `systemctl --user status`, not flapping silently.
 
 ## Install
 
