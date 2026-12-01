@@ -29,7 +29,7 @@ from opentelemetry.sdk.trace.export import (
 )
 
 TRACER_NAME = "insight-nexus"
-_VALID_EXPORTERS = ("none", "console", "otlp")
+_VALID_EXPORTERS = ("none", "console", "postgres", "otlp")
 
 run_id_var: ContextVar[str] = ContextVar("run_id", default="")
 
@@ -72,6 +72,10 @@ def _processor_from_env() -> SpanProcessor | None:
         return None
     if name == "console":
         return SimpleSpanProcessor(ConsoleSpanExporter())
+    if name == "postgres":
+        from service.spans import make_exporter
+
+        return BatchSpanProcessor(make_exporter())
     if name == "otlp":
         try:
             from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
@@ -84,7 +88,6 @@ def _processor_from_env() -> SpanProcessor | None:
             ) from exc
         return BatchSpanProcessor(OTLPSpanExporter())
     raise ValueError(f"OTEL_EXPORTER must be one of {_VALID_EXPORTERS}, got {name!r}")
-
 
 @functools.lru_cache(maxsize=1)
 def setup_tracing() -> trace.Tracer:
