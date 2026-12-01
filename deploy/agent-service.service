@@ -1,0 +1,27 @@
+[Unit]
+Description=insight-nexus triage router (uvicorn service.main:app on :8000)
+Documentation=file://%h/insight-nexus/deploy/README.md
+After=network-online.target
+# Rate limiting lives here, not in [Service]: since systemd 229 the StartLimit*
+# keys are [Unit] keys and the [Service] form is deprecated (verify may only warn).
+# 5 starts per 60s is the fast detector — a crash loop trips it in ~25s and the
+# unit goes to "failed" instead of flapping forever.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/insight-nexus
+# Holds POSTGRES_DSN, LLM_*, N8N_*. install.sh refuses to run without it.
+EnvironmentFile=%h/insight-nexus/.env
+Environment=PYTHONUNBUFFERED=1
+# The user manager has no shell PATH, so name the venv interpreter explicitly.
+ExecStart=%h/insight-nexus/.venv/bin/uvicorn service.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+# uvicorn shuts down gracefully on SIGINT and lets in-flight requests finish.
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target
