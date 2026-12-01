@@ -1,3 +1,15 @@
+// Error workflow for the triage system.
+//
+// On Error -> Write Failure (Postgres insert into run_failures) -> Notify
+// (Telegram).
+//
+// Notify reads from the trigger node via $('On Error'), NOT from $json:
+// Write Failure replaces the item in flight, so $json.execution.* is gone by
+// the time Telegram runs. Referencing $json here yields "undefined" in the
+// message -- a notification that looks like one and carries nothing.
+//
+// run_id leads the message because it is the join key to run_failures and
+// spans; everything else is secondary detail.
 import { workflow, node, trigger, expr, newCredential } from '@n8n/workflow-sdk';
 
 const onError = trigger({
@@ -31,6 +43,23 @@ const writeFailure = node({
   },
 });
 
+const notify = node({
+  type: 'n8n-nodes-base.telegram',
+  version: 1.2,
+  config: {
+    name: 'Notify',
+    parameters: {
+      resource: 'message',
+      operation: 'sendMessage',
+      chatId: '6296063827',
+      text: "=🔴 insight-nexus failure\nrun_id: {{ $('On Error').item.json.execution.id }}\nworkflow: {{ $('On Error').item.json.workflow.name }}\nerror: {{ $('On Error').item.json.execution.error.message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
+      additionalFields: { parse_mode: 'HTML' },
+    },
+    credentials: { telegramApi: newCredential('Clara') },
+  },
+});
+
 export default workflow('error-handler', 'Error Handler')
   .add(onError)
-  .to(writeFailure);
+  .to(writeFailure)
+  .to(notify);
