@@ -1,9 +1,20 @@
 import { workflow, node, trigger, switchCase, expr, newCredential } from '@n8n/workflow-sdk';
 
 const start = trigger({
-  type: 'n8n-nodes-base.manualTrigger',
-  version: 1,
-  config: { name: 'Start' },
+  type: 'n8n-nodes-base.formTrigger',
+  version: 2.6,
+  config: {
+    name: 'Start',
+    parameters: {
+      formTitle: 'Triage Router',
+      formDescription: 'Describe the request in plain language. The router picks the branch.',
+      formFields: {
+        values: [
+          { fieldLabel: 'Message', fieldName: 'message', fieldType: 'textarea', requiredField: true },
+        ],
+      },
+    },
+  },
 });
 
 const healthCheck = node({
@@ -29,7 +40,7 @@ const setMessage = node({
       includeOtherFields: true,
       assignments: {
         assignments: [
-          { id: 'message', name: 'message', value: 'every weekday at 8am, post a summary of yesterday sales to slack', type: 'string' },
+          { id: 'message', name: 'message', value: expr("{{ $('Start').item.json.message }}"), type: 'string' },
           { id: 'run_id', name: 'run_id', value: expr('{{ $execution.id }}'), type: 'string' },
         ],
       },
