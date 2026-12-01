@@ -153,3 +153,6 @@ Alert path proven end-to-end.
   returned to Up. Proven end-to-end: watchdog stopped pinging when
   heartbeat crossed 30 min → healthchecks alerted at ~55–65 min →
   restore returned the check to Up.
+
+- Switch `GdY1wvy1yGgV9R1n` also fired its own Telegram alert at
+  <HH:MM>Z (independent of healthchecks). Both alert paths proven.
