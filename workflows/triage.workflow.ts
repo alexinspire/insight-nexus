@@ -1,19 +1,14 @@
 import { workflow, node, trigger, switchCase, expr, newCredential } from '@n8n/workflow-sdk';
 
 const start = trigger({
-  type: 'n8n-nodes-base.formTrigger',
-  version: 2.6,
+  type: 'n8n-nodes-base.telegramTrigger',
+  version: 1.5,
   config: {
     name: 'Start',
     parameters: {
-      formTitle: 'Triage Router',
-      formDescription: 'Describe the request in plain language. The router picks the branch.',
-      formFields: {
-        values: [
-          { fieldLabel: 'Message', fieldName: 'message', fieldType: 'textarea', requiredField: true },
-        ],
-      },
+      updates: ['message'],
     },
+    credentials: { telegramApi: newCredential('insight-bot') },
   },
 });
 
@@ -46,7 +41,7 @@ const setMessage = node({
           { id: 'tenant', name: 'tenant', value: 'default', type: 'string' },
           { id: 'agent_id', name: 'agent_id', value: 'triage', type: 'string' },
           { id: 'step', name: 'step', value: 1, type: 'number' },
-          { id: 'messages', name: 'messages', value: expr("{{ [{role: 'user', content: $('Start').item.json.message}] }}"), type: 'array' },
+          { id: 'messages', name: 'messages', value: expr("{{ [{role: 'user', content: $('Start').item.json.message.text}] }}"), type: 'array' },
           { id: 'tool_results', name: 'tool_results', value: [], type: 'array' },
           { id: 'deadline_ms', name: 'deadline_ms', value: 5000, type: 'number' },
           { id: 'trace', name: 'trace', value: null, type: 'object' },
@@ -170,7 +165,7 @@ const onRemind = node({
     parameters: {
       resource: 'message',
       operation: 'sendMessage',
-      chatId: '6296063827',
+      chatId: expr("{{ $('Start').item.json.message.chat.id }}"),
       text: "=🔔 Reminder\n{{ $('Set Message').item.json.messages[0].content.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
       additionalFields: { parse_mode: 'HTML' },
     },
