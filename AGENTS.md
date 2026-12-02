@@ -63,6 +63,16 @@ n8n owns time/access/side-effects; Python owns judgment. Workflows: `workflows/\
 
 
 
+\## VPS instance safety
+
+\- The VPS n8n contains unrelated production workflows. Only `create\_workflow\_from\_code` may be used for new workflows.
+
+\- NEVER call `update\_workflow`, `archive\_workflow`, `unpublish\_workflow`, `restore\_workflow\_version`, `move\_workflows\_to\_folder`, or any other write against a workflow ID that was not created in this session. Treat every other workflow ID as read-only.
+
+\- Creating a draft is not permission to publish it; a human publishes in the UI.
+
+
+
 \## Don't commit
 
 \- `workflows/telegram-smoke.workflow.ts` (untracked leftover; everything else of concern is in `.gitignore`).
