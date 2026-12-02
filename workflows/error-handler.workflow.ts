@@ -39,7 +39,7 @@ const writeFailure = node({
         },
       },
     },
-    credentials: { postgres: newCredential('Postgres account') },
+    credentials: { postgres: newCredential('insight-pg') },
   },
 });
 
@@ -55,7 +55,7 @@ const notify = node({
       text: "=🔴 insight-nexus failure\nrun_id: {{ $('On Error').item.json.execution.id }}\nworkflow: {{ $('On Error').item.json.workflow.name }}\nerror: {{ $('On Error').item.json.execution.error.message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
       additionalFields: { parse_mode: 'HTML' },
     },
-    credentials: { telegramApi: newCredential('Clara') },
+    credentials: { telegramApi: newCredential('insight-bot') },
   },
 });
 
