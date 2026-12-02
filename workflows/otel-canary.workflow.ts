@@ -42,14 +42,10 @@ const callRoute = node({
       url: 'http://host.docker.internal:8000/v1/route',
       sendBody: true,
       contentType: 'json',
-      specifyBody: 'keypair',
-      bodyParameters: {
-        parameters: [
-          { name: 'message', value: 'otel canary' },
-          { name: 'run_id', value: expr('{{ $execution.id }}') },
-          { name: 'deadline_ms', value: '1' },
-        ],
-      },
+      // The §3.4 envelope, built inline because this canary has no Set node.
+      // deadline_ms: 1 is the forced-failure trigger: Python answers 504.
+      specifyBody: 'json',
+      jsonBody: expr("{{ {run_id: $execution.id, tenant: 'default', agent_id: 'triage', step: 1, messages: [{role: 'user', content: 'otel canary'}], tool_results: [], deadline_ms: 1, trace: null} }}"),
       options: {
         timeout: 30000,
         response: { response: { responseFormat: 'json' } },

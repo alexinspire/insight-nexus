@@ -37,11 +37,19 @@ const setMessage = node({
     name: 'Set Message',
     parameters: {
       mode: 'manual',
-      includeOtherFields: true,
+      // false, not true: the §3.4 envelope is the whole body, so Health Check's
+      // `status: "ok"` must not ride along (RouteEnvelope is extra="forbid").
+      includeOtherFields: false,
       assignments: {
         assignments: [
-          { id: 'message', name: 'message', value: expr("{{ $('Start').item.json.message }}"), type: 'string' },
           { id: 'run_id', name: 'run_id', value: expr('{{ $execution.id }}'), type: 'string' },
+          { id: 'tenant', name: 'tenant', value: 'default', type: 'string' },
+          { id: 'agent_id', name: 'agent_id', value: 'triage', type: 'string' },
+          { id: 'step', name: 'step', value: 1, type: 'number' },
+          { id: 'messages', name: 'messages', value: expr("{{ [{role: 'user', content: $('Start').item.json.message}] }}"), type: 'array' },
+          { id: 'tool_results', name: 'tool_results', value: [], type: 'array' },
+          { id: 'deadline_ms', name: 'deadline_ms', value: 5000, type: 'number' },
+          { id: 'trace', name: 'trace', value: null, type: 'object' },
         ],
       },
     },
@@ -65,14 +73,10 @@ const callRouter = node({
       },
       sendBody: true,
       contentType: 'json',
-      specifyBody: 'keypair',
-      bodyParameters: {
-        parameters: [
-          { name: 'message', value: expr('{{ $json.message }}') },
-          { name: 'run_id', value: expr('{{ $json.run_id }}') },
-          { name: 'deadline_ms', value: expr('{{ 5000 }}') },
-        ],
-      },
+      // Forward exactly what Set Message emitted — the full envelope and nothing
+      // else. keypair would let a stray field back in; JSON does not.
+      specifyBody: 'json',
+      jsonBody: expr('{{ JSON.stringify($json) }}'),
       options: {
         timeout: 30000,
         response: { response: { responseFormat: 'json' } },
@@ -155,8 +159,9 @@ const onSchedule = node({
 
 // The remind branch is the only one with a real side effect: send the
 // original message to Telegram. Write Ledger replaces the item in flight,
-// so read the text from $('Set Message'), not $json. Escape for parse_mode
-// HTML and cap at 400 chars, mirroring the Error Handler's Notify node.
+// so read the text from $('Set Message'), not $json — the envelope keeps the
+// text at messages[0].content. Escape for parse_mode HTML and cap at 400
+// chars, mirroring the Error Handler's Notify node.
 const onRemind = node({
   type: 'n8n-nodes-base.telegram',
   version: 1.2,
@@ -166,7 +171,7 @@ const onRemind = node({
       resource: 'message',
       operation: 'sendMessage',
       chatId: '6296063827',
-      text: "=🔔 Reminder\n{{ $('Set Message').item.json.message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
+      text: "=🔔 Reminder\n{{ $('Set Message').item.json.messages[0].content.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
       additionalFields: { parse_mode: 'HTML' },
     },
     credentials: { telegramApi: newCredential('Clara') },

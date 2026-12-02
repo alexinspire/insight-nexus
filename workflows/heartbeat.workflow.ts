@@ -25,11 +25,21 @@ const setMessage = node({
     name: 'Set Message',
     parameters: {
       mode: 'manual',
-      includeOtherFields: true,
+      // false, not true: the §3.4 envelope is the whole body, so no stray field
+      // from the trigger can reach RouteEnvelope (extra="forbid").
+      includeOtherFields: false,
       assignments: {
         assignments: [
-          { id: 'message', name: 'message', value: 'heartbeat',                                 type: 'string' },
-          { id: 'run_id',  name: 'run_id',  value: expr("{{ 'heartbeat:' + Date.now() }}"),     type: 'string' },
+          // Keep the 'heartbeat:' prefix: the dead-man's switch queries
+          // run_id LIKE 'heartbeat:%'.
+          { id: 'run_id',       name: 'run_id',       value: expr("{{ 'heartbeat:' + Date.now() }}"),                 type: 'string' },
+          { id: 'tenant',       name: 'tenant',       value: 'default',                                              type: 'string' },
+          { id: 'agent_id',     name: 'agent_id',     value: 'triage',                                               type: 'string' },
+          { id: 'step',         name: 'step',         value: 1,                                                      type: 'number' },
+          { id: 'messages',     name: 'messages',     value: expr("{{ [{role: 'user', content: 'heartbeat'}] }}"),     type: 'array' },
+          { id: 'tool_results', name: 'tool_results', value: [],                                                     type: 'array' },
+          { id: 'deadline_ms',  name: 'deadline_ms',  value: 5000,                                                   type: 'number' },
+          { id: 'trace',        name: 'trace',        value: null,                                                   type: 'object' },
         ],
       },
     },
@@ -52,14 +62,9 @@ const callRouter = node({
       },
       sendBody: true,
       contentType: 'json',
-      specifyBody: 'keypair',
-      bodyParameters: {
-        parameters: [
-          { name: 'message',     value: expr('{{ $json.message }}') },
-          { name: 'run_id',      value: expr('{{ $json.run_id }}') },
-          { name: 'deadline_ms', value: expr('{{ 5000 }}') },
-        ],
-      },
+      // Same as triage: forward the envelope Set Message emitted, nothing else.
+      specifyBody: 'json',
+      jsonBody: expr('{{ JSON.stringify($json) }}'),
       options: {
         response: { response: { response: { responseFormat: 'json' } } },
         timeout: 30000,
