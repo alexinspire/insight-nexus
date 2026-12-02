@@ -104,7 +104,7 @@ const writeLedger = node({
         },
       },
     },
-    credentials: { postgres: newCredential('Postgres account') },
+    credentials: { postgres: newCredential('insight-pg') },
   },
 });
 
@@ -174,7 +174,7 @@ const onRemind = node({
       text: "=🔔 Reminder\n{{ $('Set Message').item.json.messages[0].content.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').slice(0,400) }}",
       additionalFields: { parse_mode: 'HTML' },
     },
-    credentials: { telegramApi: newCredential('Clara') },
+    credentials: { telegramApi: newCredential('insight-bot') },
   },
 });
 

@@ -92,7 +92,43 @@ const writeLedger = node({
         },
       },
     },
-    credentials: { postgres: newCredential('Postgres account') },
+    credentials: { postgres: newCredential('insight-pg') },
+  },
+})
+
+// The ping URL lives in app_config, not in the workflow, so the healthchecks.io
+// endpoint can be rotated without editing and republishing the workflow. There
+// is deliberately no zero-row guard: until the app_config row exists the node
+// yields no items and the ping below does not run, which is the intended state
+// for this phase.
+const readPingUrl = node({
+  type: 'n8n-nodes-base.postgres',
+  version: 2.8,
+  config: {
+    name: 'Read Ping URL',
+    parameters: {
+      resource: 'database',
+      operation: 'executeQuery',
+      query: "SELECT value FROM public.app_config WHERE key = 'healthcheck_url' LIMIT 1;",
+    },
+    credentials: { postgres: newCredential('insight-pg') },
+  },
+})
+
+// Healthchecks.io: an unauthenticated GET. A missing ping within the grace
+// window is the alarm, so this node does not treat a non-2xx as an alert; the
+// heartbeat's own run_ledger row is still written either way.
+const pingHealthchecks = node({
+  type: 'n8n-nodes-base.httpRequest',
+  version: 4.5,
+  config: {
+    name: 'Ping Healthchecks',
+    parameters: {
+      method: 'GET',
+      url: expr('{{ $json.value }}'),
+      authentication: 'none',
+      options: { timeout: 10000 },
+    },
   },
 })
 
@@ -101,3 +137,5 @@ export default workflow('heartbeat', 'Scheduled Heartbeat')
   .to(setMessage)
   .to(callRouter)
   .to(writeLedger)
+  .to(readPingUrl)
+  .to(pingHealthchecks)
