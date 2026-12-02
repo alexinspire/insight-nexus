@@ -18,6 +18,7 @@ from importlib.metadata import version as pkg_version
 from typing import Any
 
 from opentelemetry import trace
+from opentelemetry.context import Context, attach, detach
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import (
@@ -112,20 +113,28 @@ def route_span(
     run_id: str,
     *,
     tracer: trace.Tracer | None = None,
+    parent_context: Context | None = None,
     **attributes: Any,
 ) -> Iterator[trace.Span]:
     """One span per call, tagged with run_id.
 
     The ContextVar is reset in a finally so a raised exception cannot leave a
     stale run_id to mislabel every later span in this process.
+
+    parent_context, when given, is attached for the span's lifetime so
+    start_as_current_span inherits that traceparent instead of starting a root.
+    When None the behaviour is unchanged: a fresh root span.
     """
     t = tracer if tracer is not None else get_tracer()
     token = set_run_id(run_id)
+    parent_token = attach(parent_context) if parent_context is not None else None
     try:
         with t.start_as_current_span("route", attributes=span_attributes()) as span:
             for key, value in attributes.items():
                 span.set_attribute(key, value)
             yield span
     finally:
+        if parent_token is not None:
+            detach(parent_token)
         reset_run_id(token)
 
