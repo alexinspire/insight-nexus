@@ -1,0 +1,26 @@
+# Daily retention prune for insight-nexus telemetry.
+#
+# This is a *system* unit, like agent-service.service: /etc/systemd/system,
+# WorkingDirectory/EnvironmentFile under /root/insight-nexus, and no
+# User=/Group= so it runs as root (faithful to today's runtime; hardening is
+# deferred with the service). POSTGRES_DSN comes from the repo .env via
+# EnvironmentFile=, so no connection string is committed.
+#
+# Type=oneshot: the timer starts it, it exits, systemd records the result. The
+# script itself refuses to run without POSTGRES_DSN.
+[Unit]
+Description=insight-nexus retention pruner (run_ledger/spans/run_idempotency/run_failures)
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/insight-nexus
+EnvironmentFile=/root/insight-nexus/.env
+ExecStart=/root/insight-nexus/.venv/bin/python deploy/vps/retention.py
+# One DELETE per table; 30 min is far above the observed volume and still
+# bounded, so a stuck statement cannot hold the unit (and the timer) forever.
+TimeoutStartSec=1800
+# A failed prune is logged and visible in `systemctl status`; it must not be
+# retried in a tight loop, and it must not take the service down.
+Restart=no

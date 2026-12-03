@@ -82,6 +82,80 @@ Expect `{"route": "...", "latency_ms": ..., "run_id": "demo-run-1", ...}`. An
 `Idempotency-Key` that does not equal `run_id:step` is a 400; an unknown field is
 a 422.
 
+## Retention (post-window only)
+
+The VPS disk is 38 GB and has already been filled to 100% once. Nothing used to
+delete telemetry: `run_ledger` gained ~96 heartbeat rows/day, `spans` gains
+several rows per `/v1/route` call, and `run_idempotency` heartbeat keys are
+unique per run with a 24 h TTL enforced on **read** only, so those rows never
+went away. `retention.py` + the timer bound all of it.
+
+`public.app_config` is configuration, not telemetry. It is **never** pruned; the
+pruner only knows the four tables below.
+
+| Table | Keep | Why |
+| --- | --- | --- |
+| `run_ledger` | 30 days | ~96 rows/day; a month covers "when did behaviour change?" debugging and is cheap. |
+| `spans` | 14 days | Many rows per route call; the largest grower. Two weeks is enough to inspect a recent trace and is what actually bounds the disk. |
+| `run_idempotency` | 7 days | The service honours a key for 24 h, so a 7-day window can never remove a live entry while still reclaiming the per-run heartbeat keys. |
+| `run_failures` | 90 days | Rare; keep a quarter for incident history. |
+
+Per table the pruner issues one parameterized statement with the cutoff bound as
+a value:
+
+    DELETE FROM public.run_ledger      WHERE created_at < %s
+    DELETE FROM public.spans           WHERE created_at < %s
+    DELETE FROM public.run_idempotency WHERE created_at < %s
+    DELETE FROM public.run_failures    WHERE created_at < %s
+
+### Manual dry run and run
+
+`--dry-run` issues `SELECT count(*)` only, with the same cutoff, and opens the
+connection with `default_transaction_read_only=on`, so the server itself rejects
+a write. It needs no root:
+
+    cd /root/insight-nexus
+    set -a; . ./.env; set +a
+    .venv/bin/python deploy/vps/retention.py --dry-run
+
+Expect one line per table with the cutoff and the would-delete count, then
+`dry run: no rows were changed.` A real run is the same command without
+`--dry-run` (as root), or, once installed, `systemctl start retention.service`.
+`--json` prints the same numbers for a script.
+
+### Do NOT install or run during the 48-hour observation
+
+The 48-hour observation runs against the deployed service and database; this
+pruner must not delete anything while that evidence is being collected. Install
+it **after** the window closes and the laptop decision is made:
+
+    sudo deploy/vps/install-retention.sh --dry-run   # prints only
+    sudo deploy/vps/install-retention.sh             # installs + enables the timer
+
+The installer copies `retention.service` and `retention.timer` into
+`/etc/systemd/system`, runs `systemctl daemon-reload`, and
+`systemctl enable --now retention.timer`. The timer runs daily at ~04:00 local
+(`Persistent=true`, `RandomizedDelaySec=15min`); enabling it does not run the
+pruner immediately.
+
+### NEVER point it at the laptop database
+
+While the laptop is the rollback target, its database is the recovery copy.
+`retention.py` reads whatever `POSTGRES_DSN` is in the environment, so never run
+it against the laptop DSN and never install the units there. On the VPS the DSN
+is the one `agent-service` already uses, loaded from the repo `.env` by
+`EnvironmentFile=`.
+
+### Changing a window
+
+Permanent change: edit the `ExecStart=` line in `deploy/vps/retention.service`
+(e.g. append `--ledger-days 60`), then re-run `install-retention.sh` so the
+installed copy and `daemon-reload` match the repo. Editing
+`/etc/systemd/system/retention.service` by hand is lost on the next install.
+Defaults live at the top of `retention.py` if the policy, not one unit, should
+change. Windows below one day are rejected rather than accepted as "delete
+everything".
+
 ## Deferred hardening (after decommission, not now)
 
 The service runs as root only because the checkout, venv, and `.env` live under

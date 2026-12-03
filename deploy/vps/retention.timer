@@ -1,0 +1,17 @@
+# Daily at ~04:00 local time: after the 15-minute heartbeat and the hourly
+# switch have run for the night, well before any human looks at the box.
+#
+# Persistent=true means a timer missed while the VPS was down runs once when it
+# comes back rather than being skipped silently. RandomizedDelaySec spreads the
+# start (and the disk I/O) without moving the prune far from 04:00.
+[Unit]
+Description=Daily insight-nexus retention prune
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=15min
+Unit=retention.service
+
+[Install]
+WantedBy=timers.target
