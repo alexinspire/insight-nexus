@@ -1,5 +1,51 @@
 # External check-in: the three layers
 
+## STATUS: CURRENT (VPS) — 2026-12-03
+
+The laptop watchdog was **not ported**. On the VPS there is no layer 2: no
+`watchdog.timer`, no systemd user unit, and no process outside n8n reading
+`run_ledger`.
+
+* **The heartbeat pings healthchecks.io directly.** The VPS heartbeat workflow
+  `whrNhWfyw5my2HQb` (published, 15-minute cadence) reads the ping URL from
+  `public.app_config` — key `healthcheck_url` — and issues the outbound GET from
+  its last two nodes. The healthchecks.io check owns both numbers: **period
+  15 m, grace 15 m**.
+* **Alerting on the switch is via the error workflow, not a liveness marker.**
+  The VPS switch `awF2zgFeAVVz84Q2` (published, hourly) sets
+  `errorWorkflow = oqym0j4GuiffnnWt`. The heartbeat has **no** error workflow,
+  by design: a heartbeat failure must surface as a *withheld ping*, not as a
+  second in-band alert that could mask the missing ping.
+* **Consequence for the layering.** The old design asked an external process to
+  read `run_ledger` and ping only if the rows were fresh. The VPS design asks
+  the heartbeat itself to ping from its final node, and leaves the
+  "is the ledger row fresh?" reading to the hourly switch, which already alerts
+  to Telegram on a stale `heartbeat:*`. The direct ping proves the workflow ran
+  to its last node and that the outbound call left; the switch proves the ledger
+  row exists. Neither one alone is the old layer 2.
+* **The laptop watchdog is retired / dev-only.** `deploy/watchdog/` remains in
+  the repo and still describes the laptop topology below; it is not installed on
+  the VPS. The laptop itself is build-only + rollback until the 48-hour window
+  closes, then decommissioned.
+* **The 48-hour check is a different procedure.** For the observation-window
+  verification (heartbeat count, max gap, freshness, `run_failures`, disk, plus
+  the manual healthchecks.io "no Down event" line) follow
+  `docs/vps-observation.md`. For the current alerting topology see
+  `docs/vps-alerting.md`.
+
+The three-layer diagram, the failure matrix and the operating rule below are the
+**laptop** design: 10-minute watchdog timer, 30 m / 2 h freshness limits, 25 m
+grace. They are kept as history. On the VPS the chain is two hops —
+n8n heartbeat → healthchecks.io — and the thresholds that matter are the
+heartbeat's 15-minute period and the check's 15-minute grace.
+
+---
+
+> **Superseded by the above.** Everything below this line is the pre-VPS record:
+> it describes the laptop watchdog, the healthchecks schedule built around it,
+> and the fire drill that proved that path. It is kept as history, not as
+> current guidance.
+
 The dead-man's switch (`workflows/switch.workflow.ts`) alerts when the
 heartbeat stops writing to `run\_ledger`. But the switch is itself an n8n
 workflow: if the n8n scheduler dies, the heartbeat and the switch stop together
