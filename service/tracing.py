@@ -90,18 +90,52 @@ def _processor_from_env() -> SpanProcessor | None:
         return BatchSpanProcessor(OTLPSpanExporter())
     raise ValueError(f"OTEL_EXPORTER must be one of {_VALID_EXPORTERS}, got {name!r}")
 
+
+_provider: TracerProvider | None = None
+
+
 @functools.lru_cache(maxsize=1)
 def setup_tracing() -> trace.Tracer:
-    """Install the global provider once.
+    """Install the global provider once, keeping it reachable for shutdown.
 
     Default exporter is 'none' so CI stays silent; spans are still created.
     """
+    global _provider
     provider = TracerProvider(resource=_resource())
     processor = _processor_from_env()
     if processor is not None:
         provider.add_span_processor(processor)
+    _provider = provider
     trace.set_tracer_provider(provider)
     return trace.get_tracer(TRACER_NAME)
+
+
+def get_provider() -> TracerProvider | None:
+    """The provider setup_tracing() installed, or None before setup.
+
+    trace.get_tracer_provider() is not a substitute: before setup it returns a
+    proxy, not None, so a shutdown hook could not tell the two apart.
+    """
+    return _provider
+
+
+def shutdown_tracing() -> None:
+    """Flush the BatchSpanProcessor's tail batch, then stop the provider.
+
+    uvicorn drains in-flight requests on SIGINT, but that drain does not touch
+    the exporter's queue: without this, up to one batching window of spans is
+    dropped at stop. shutdown() runs even when force_flush() raises, so the
+    exporter's connections are still released; the exception is left to the
+    caller (service.main's lifespan logs and swallows it).
+    """
+    provider = _provider
+    if provider is None:
+        return
+    try:
+        provider.force_flush()
+    finally:
+        provider.shutdown()
+
 
 def get_tracer() -> trace.Tracer:
     """Indirection so tests can swap in an in-memory provider."""
