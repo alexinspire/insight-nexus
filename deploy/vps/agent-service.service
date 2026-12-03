@@ -1,0 +1,27 @@
+# Source of truth: the live VPS *system* unit, as reported by
+#   systemctl cat agent-service.service   (no drop-ins)
+# The runtime installs it at /etc/systemd/system/agent-service.service, where it
+# is untracked, so this copy is how the exact how-it-runs survives the laptop.
+# Only the bind host is changed from the live file: it is ${BIND_HOST},
+# expanded by systemd from EnvironmentFile=/root/insight-nexus/.env, so no
+# private address is committed. Everything else matches the live unit,
+# including the absence of User=/Group= (it runs as root today).
+[Unit]
+Description=insight-nexus agent-service (FastAPI router)
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/root/insight-nexus
+EnvironmentFile=/root/insight-nexus/.env
+ExecStart=/root/insight-nexus/.venv/bin/uvicorn service.main:app --host ${BIND_HOST} --port 8000
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
