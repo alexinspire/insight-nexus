@@ -14,8 +14,11 @@ dict Appendix H.5 recorded — that dict was coherent only at one worker.
 """
 from __future__ import annotations
 
+import logging
 import time
+from collections.abc import AsyncIterator
 from concurrent import futures
+from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 from fastapi import FastAPI, Header, HTTPException
@@ -25,7 +28,26 @@ from pydantic import BaseModel, ConfigDict, Field
 from router.classify import classify
 from service import idempotency, tracing
 
-app = FastAPI(title="triage-router-service")
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Flush and stop tracing on the way out.
+
+    systemd stops the unit with SIGINT (KillSignal=SIGINT); uvicorn drains
+    requests and then runs this hook. Without it the BatchSpanProcessor queue
+    dies with the process and the tail batch is lost. A tracing failure must
+    never turn a clean stop into a non-zero exit, so it is logged, not raised.
+    """
+    yield
+    try:
+        tracing.shutdown_tracing()
+    except Exception:
+        logger.exception("tracing shutdown failed; continuing")
+
+
+app = FastAPI(title="triage-router-service", lifespan=lifespan)
 
 # Spans are no-ops until a provider is installed; without this every span is
 # discarded and OTEL_EXPORTER has no effect.
