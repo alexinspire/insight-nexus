@@ -30,9 +30,14 @@ The URL is configuration, not code. Seed it on the VPS after applying
 
 ```sql
 INSERT INTO public.app_config (key, value)
-VALUES ('heartbeat_ping_url', 'https://hc-ping.com/<uuid>')
+VALUES ('healthcheck_url', 'https://hc-ping.com/<uuid>')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 ```
+
+> 2026-12-03 — this section formerly documented the key as
+> `heartbeat_ping_url`, which no node reads; the key above is the one the
+> deployed `workflows/heartbeat.workflow.ts` queries, and a row seeded under the
+> old name must be re-seeded under `healthcheck_url`.
 
 Keep the URL out of git. `app_config` is created by the migration; it is a plain
 key/value table, so additional workflow settings can live there without new DDL.
