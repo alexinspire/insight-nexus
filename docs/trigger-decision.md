@@ -1,5 +1,50 @@
 # Entry trigger decision: Triage Router (`5yRBvzH004HSWZcb`)
 
+## STATUS: CURRENT (VPS) — 2026-12-03
+
+The trigger question this document opened is answered. The runtime is no longer
+the laptop; it is n8n **2.48.7** on the VPS at `https://ai.viralgen.app`.
+
+* **Trigger:** the VPS triage workflow `5IWlv3shMPpl91BL` uses
+  `telegramTrigger` v1.5 and is **published**, on the VPS `telegramApi`
+  credential `insight-bot`.
+* **No inbound exposure is needed for this entry.** The Telegram Trigger
+  long-polls Telegram over an *outbound* connection, so no inbound webhook, no
+  tunnel and no reverse proxy is required for it. What is public is only the
+  n8n UI/API host that nginx serves at `https://ai.viralgen.app`; nginx
+  hard-404s `/mcp-server` there, port 5678 itself is bound to loopback only,
+  and the instance MCP endpoint is reachable **only over the tailnet** via
+  `tailscale serve`.
+* **The "tunnel isolation" open question is CLOSED.** It was a question about
+  exposing the n8n process (and its `/mcp-server/http` endpoint) to the
+  internet in order to receive Telegram webhooks. Polling removes the need for
+  that exposure entirely: no webhook is exposed, and MCP is not exposed.
+* **Message shape now comes from the Telegram message object.** The trigger
+  emits the update; the text the router routes arrives as
+  `message.text` on that object rather than from a hand-built body. Replies go
+  back to the sender: the published workflow addresses the chat as
+  `$('Start').item.json.message.chat.id`, i.e. the `chat.id` of the message that
+  started the run. Entry and side effect are the same channel and the same
+  credential, exactly as the recommendation below argued — only the topology
+  differs.
+* **The laptop is build-only + rollback** until the 48-hour observation window
+  closes, then decommissioned. See `docs/vps-observation.md`. The laptop n8n and
+  its `Clara` credential stay in place as the rollback target; nothing in this
+  document is an instruction to change either runtime.
+
+What this supersedes in the text below: every "public surface", "tunnel" and
+"deferred VPS" statement, and both copies of the "Open question: tunnel
+isolation" section. The comparison of trigger *types* (webhook, cron, email,
+chat) and the reasoning that picked chat remain valid; the topology they assume
+does not.
+
+---
+
+> **Superseded by the above.** Everything below this line is the pre-VPS
+> decision record: it describes the laptop-only instance, the trigger
+> comparison made against it, and open questions that are now closed. It is
+> kept as history, not as current guidance.
+
 Status: decision record. This document changes nothing in n8n. The workflow
 currently has `Start` = Manual Trigger, `active: false`, `triggerCount: 0`, and
 14 nodes. Every option below would replace that trigger node and go live only
