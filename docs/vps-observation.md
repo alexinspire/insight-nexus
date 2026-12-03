@@ -164,36 +164,10 @@ If a Down event exists, the observation has failed even if every script check
 passed: the script proves the heartbeat wrote rows, healthchecks proves the
 ping actually reached the outside world.
 
-## S.6 decommission checklist (after the window closes)
+## After the window
 
-Only after the script prints `SUMMARY: PASS`, the healthchecks line is
-recorded, and a human has read both. Every item below is **human-executed**;
-the agent's shell denies `systemctl`, `docker`, `ssh` and friends, so it cannot
-do any of these.
-
-The order matters: the laptop is the rollback. Stop the noisy duplicate first,
-remove the fallback last.
-
-1. **Record the evidence.** Script output (text and `--json`) plus the
-   healthchecks Log observation, with the exact `--since`/`--until` used.
-   `[human]`
-2. **Stop the laptop heartbeat and switch workflows** (and the laptop
-   error-handler if it duplicates Telegram alerts): disable them in the laptop
-   n8n UI (`http://localhost:5678`). Disable, do not delete — they are the
-   rollback. `[human]`
-3. **Stop and disable the laptop agent-service:**
-   `systemctl --user disable --now agent-service.service`. `[human]`
-4. **Stop the laptop watchdog timer:**
-   `systemctl --user disable --now watchdog.timer`. `[human]`
-5. **Retire/pause the laptop healthchecks check.** Pause it so its history
-   stays readable; do not delete it in the same step. `[human]`
-6. **Remove the laptop MCP entry** from `~/.config/opencode/opencode.json` so
-   no agent session reaches the retired laptop n8n. `[human]`
-7. **Leave the laptop data in place** for a few days: the n8n volume, the
-   laptop Postgres volume, and `~/insight-nexus`. Deleting them is a separate,
-   later change with its own PR; nothing in this checklist requires it.
-8. **Do not stop or restart anything on the VPS during or after the window as
-   part of this checklist.** The VPS is the runtime that was just verified.
+The cutover and the laptop decommission are one ordered checklist with
+GO/NO-GO gates and a rollback point: see `docs/vps-cutover.md`.
 
 ## Assumptions and limits
 
